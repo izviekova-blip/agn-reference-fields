@@ -30,7 +30,7 @@ Finding charts were prepared with Reference Field Lab (Inna Izviekova). For cura
 
 ## Catalogue connections
 
-The browser uses the official VizieR ASU service, with the CfA Harvard and NAOJ mirrors as fallbacks for network failures, timeouts and server errors. Each attempt has a 25-second timeout covering the response body. A working endpoint is preferred for subsequent queries in that page session. The exact successful query URL and access time are included in exported provenance. No proxy, cached substitute or relaxed scientific checks are used. All required catalogue checks must succeed before a new candidate list is committed.
+The browser uses only official VizieR ASU installations, in the current fallback order CfA Harvard → IDIA South Africa → CDS Strasbourg → NAOJ Japan. The order reflects the live check on 2026-11-30: Harvard and IDIA served all seven catalogues required by the app with browser CORS enabled, while Strasbourg returned HTTP 404 and NAOJ HTTP 503. Network failures, timeouts, HTTP 404 and server errors continue to the next official mirror; authorization and rate-limit responses fail closed. Each attempt has a 25-second timeout covering the response body. A working endpoint is preferred for subsequent queries in that page session. The exact successful query URL, mirror host and access time are included in exported provenance. No proxy, cached substitute or relaxed scientific checks are used. All required catalogue checks must succeed before a new candidate list is committed.
 
 Endpoint documentation: https://vizier.cds.unistra.fr/doc/asu-summary.htx
 

@@ -20,7 +20,7 @@ const ok=text=>({ok:true,text:async()=>text});
  calls.length=0;await request(params);assert.equal(calls.length,1);assert(calls[0].startsWith(ENDPOINTS[1]));
  let n=0;
  const unavailable=createClient({fetchImpl:async()=>{n++;throw new TypeError('Failed to fetch')}});
- await assert.rejects(unavailable(params),e=>e.name==='CatalogueConnectionError'&&e.attempts.length===3);assert.equal(n,3);
+ await assert.rejects(unavailable(params),e=>e.name==='CatalogueConnectionError'&&e.attempts.length===4);assert.equal(n,4);
  // Timeout includes a stalled body after successful HTTP headers.
  n=0;
  const slow=createClient({timeoutMs:5,fetchImpl:async(url,{signal})=>{
@@ -28,6 +28,10 @@ const ok=text=>({ok:true,text:async()=>text});
   return {ok:true,text:()=>new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(new Error('aborted')),{once:true}))};
  }});
  assert.equal((await slow(params)).text,'recovered');assert.equal(n,2);
+ // A degraded official endpoint may return 404; continue to the next mirror.
+ let notFoundCalls=0;
+ const missingEndpoint=createClient({fetchImpl:async()=>++notFoundCalls===1?{ok:false,status:404}:ok('recovered-after-404')});
+ assert.equal((await missingEndpoint(params)).text,'recovered-after-404');assert.equal(notFoundCalls,2);
  // Do not sidestep authorization or rate-limit responses through mirrors.
  for(const status of [400,403,429]){
   let count=0;const rejected=createClient({fetchImpl:async()=>{count++;return {ok:false,status}}});
@@ -56,6 +60,6 @@ const ok=text=>({ok:true,text:async()=>text});
  assert.equal(rawCoordinates._ra,178.4);assert.equal(rawCoordinates._dec,46.2);
  body+='#INFO overflow\n';
  await assert.rejects(context.query('test',['RAJ2000','DEJ2000'],cfg));
- console.log('PASS: official mirror failover; identical queries; successful URL provenance; preferred endpoint; total failure; body timeout; HTTP rejection; strict app parser.');
+ console.log('PASS: official mirror failover; identical queries; successful URL provenance; preferred endpoint; total failure; body timeout; 404 failover; authorization/rate-limit rejection; strict app parser.');
 })().catch(e=>{console.error(e);process.exitCode=1});
 

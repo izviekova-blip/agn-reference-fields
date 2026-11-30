@@ -2,8 +2,9 @@
 (function(root){
  'use strict';
  const ENDPOINTS=Object.freeze([
-  'https://vizier.cds.unistra.fr/viz-bin/asu-tsv',
   'https://vizier.cfa.harvard.edu/viz-bin/asu-tsv',
+  'https://vizier.idia.ac.za/viz-bin/asu-tsv',
+  'https://vizier.cds.unistra.fr/viz-bin/asu-tsv',
   'https://vizier.nao.ac.jp/viz-bin/asu-tsv'
  ]);
  function createClient({fetchImpl=(...args)=>fetch(...args),timeoutMs=25000}={}){
@@ -23,12 +24,12 @@
      const response=await fetchImpl(url,{signal:controller.signal,credentials:'omit'});
      if(!response.ok){
       const error=new Error('HTTP '+response.status);
-      error.retryable=response.status>=500||response.status===408;
+      error.retryable=response.status>=500||response.status===408||response.status===404;
       throw error;
      }
      const text=await response.text();
      preferred=endpoint;
-     return {text,url,accessed_at:new Date().toISOString()};
+     return {text,url,mirror_host:new URL(endpoint).host,accessed_at:new Date().toISOString()};
     }catch(error){
      attempts.push({host:new URL(endpoint).host,reason:controller.signal.aborted?'timeout':error.message});
      if(error.retryable===false)break;
